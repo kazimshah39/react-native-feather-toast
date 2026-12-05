@@ -2,6 +2,8 @@
 /node_modules
 /example/node_modules
 /example/dist
+/example/android
+/example/ios
 /*.tgz
 
 .env

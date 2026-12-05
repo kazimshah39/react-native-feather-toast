@@ -2,7 +2,7 @@ const { defineConfig } = require("eslint/config");
 const expo = require("eslint-config-expo/flat");
 
 module.exports = defineConfig([
-  { ignores: ["dist/**", "example/dist/**"] },
+  { ignores: ["dist/**", "example/dist/**", "example/ios/**", "example/android/**"] },
   expo,
   {
     files: ["example/index.js"],
