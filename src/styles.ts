@@ -1,37 +1,45 @@
-import { StyleSheet, Platform, StatusBar } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
   rootWrapper: {
-    ...StyleSheet.absoluteFillObject,
-    elevation: 999999,
+    ...StyleSheet.absoluteFill,
+    pointerEvents: "box-none",
     zIndex: 999999,
   },
   toastWrapper: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "transparent",
+    ...StyleSheet.absoluteFill,
+    pointerEvents: "box-none",
+  },
+  toastArea: {
+    flex: 1,
+    pointerEvents: "box-none",
+  },
+  toastPosition: {
+    position: "absolute",
+    pointerEvents: "box-none",
+  },
+  liveRegion: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    opacity: 0,
+    pointerEvents: "none",
   },
   toastContainer: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    paddingVertical: 15,
-    paddingHorizontal: 10,
+    paddingVertical: 8,
+    paddingLeft: 14,
+    paddingRight: 8,
     borderRadius: 12,
     minHeight: 46,
-    marginTop: Platform.OS === "ios" ? 50 : StatusBar.currentHeight,
     ...Platform.select({
       ios: {
         shadowColor: "#000",
-        shadowOffset: {
-          width: 0,
-          height: 4,
-        },
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.15,
         shadowRadius: 12,
       },
-      android: {
-        elevation: 8,
-      },
+      android: { elevation: 8 },
     }),
   },
   toastContent: {
@@ -51,15 +59,21 @@ export const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   descriptionText: {
-    color: "rgba(255, 255, 255, 0.9)",
+    color: "#fff",
     fontSize: 12,
     marginTop: 4,
     lineHeight: 20,
   },
   dismissButton: {
-    padding: 3,
-    marginLeft: 8,
+    marginLeft: 4,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  dismissIcon: {
+    padding: 4,
     borderRadius: 20,
-    backgroundColor: "rgba(255, 255, 255, 0.1)",
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
   },
 });

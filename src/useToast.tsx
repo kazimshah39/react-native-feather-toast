@@ -1,135 +1,98 @@
-import React, { useCallback, useRef, useState, useEffect } from "react";
-import { Animated, Dimensions, Platform, StatusBar } from "react-native";
-import type { ToastConfig, ToastType } from "./types";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, Animated, Platform } from "react-native";
+import type { ToastConfig } from "./types";
+import { useCommitEffect } from "./useCommitEffect";
 
-const { height, width } = Dimensions.get("window");
+const distance = 16;
 
-export const useToast = () => {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(-100)).current;
-  const timeoutRef = useRef<NodeJS.Timeout>();
-  const [toastTitle, setToastTitle] = useState<string>("");
-  const [toastDescription, setToastDescription] = useState<string>("");
-  const [toastType, setToastType] = useState<ToastType>("info");
-  const [isVisible, setIsVisible] = useState(false);
+type ActiveToast = ToastConfig & Required<Pick<ToastConfig, "type" | "position" | "duration">> & {
+  id: number;
+  announcement: string;
+};
 
-  const handleDismiss = useCallback(() => {
-    // Clear any existing timeout
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-
-    // Animate out
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: -100,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setToastTitle("");
-      setToastDescription("");
-      setIsVisible(false);
-    });
-  }, [fadeAnim, slideAnim]);
-
-  // Calculate bottom position based on platform and screen dimensions
-  const getToastPosition = useCallback((position: "top" | "bottom") => {
-    if (position === "top") {
-      return Platform.OS === "ios" ? 50 : 40;
-    }
-
-    // For bottom position, consider:
-    // 1. Status bar height on Android
-    // 2. iPhone home indicator height
-    // 3. General safe padding
-    const statusBarHeight =
-      Platform.OS === "android" ? StatusBar.currentHeight || 0 : 0;
-    const homeIndicatorHeight = Platform.OS === "ios" && height >= 812 ? 34 : 0;
-    const safePadding = 16;
-
-    return height - (statusBarHeight + homeIndicatorHeight + safePadding + 100);
-  }, []);
-
-  const handleShowToast = useCallback(
-    ({
-      title,
-      description,
-      type = "info",
-      duration = 3000,
-      position = "top",
-    }: ToastConfig) => {
-      setToastTitle(title);
-      setToastDescription(description || "");
-      setToastType(type);
-      setIsVisible(true);
-
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-
-      fadeAnim.setValue(0);
-      slideAnim.setValue(position === "top" ? -100 : height);
-
-      const targetPosition = getToastPosition(position);
-
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-        Animated.spring(slideAnim, {
-          toValue: targetPosition,
-          speed: 12,
-          bounciness: 8,
-          useNativeDriver: true,
-        }),
-      ]).start();
-
-      timeoutRef.current = setTimeout(() => {
-        Animated.parallel([
-          Animated.timing(fadeAnim, {
-            toValue: 0,
-            duration: 300,
-            useNativeDriver: true,
-          }),
-          Animated.timing(slideAnim, {
-            toValue: position === "top" ? -100 : height,
-            duration: 300,
-            useNativeDriver: true,
-          }),
-        ]).start(() => {
-          setToastTitle("");
-          setToastDescription("");
-          setIsVisible(false);
-        });
-      }, duration);
-    },
-    [getToastPosition]
-  );
+export function useToast() {
+  const [fadeAnim] = useState(() => new Animated.Value(0));
+  const [slideAnim] = useState(() => new Animated.Value(0));
+  const [toast, setToast] = useState<ActiveToast | null>(null);
+  const motion = useRef(false);
+  const messageId = useRef(0);
+  const dismissCurrent = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
+    let subscribed = true;
+    let eventReceived = false;
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled) => {
+      eventReceived = true;
+      motion.current = enabled;
+    });
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (subscribed && !eventReceived) motion.current = enabled;
+    }).catch(() => {});
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
+      subscribed = false;
+      subscription?.remove();
     };
   }, []);
 
-  return {
-    toastTitle,
-    toastDescription,
-    toastType,
-    isVisible,
-    fadeAnim,
-    slideAnim,
-    handleShowToast,
-    handleDismiss,
-  };
-};
+  const show = useCallback((config: ToastConfig) => {
+    const duration = config.duration ?? 3000;
+    setToast({
+      ...config,
+      id: ++messageId.current,
+      type: config.type ?? "info",
+      position: config.position ?? "top",
+      duration: Number.isFinite(duration) ? Math.max(0, duration) : 3000,
+      announcement: [config.title, config.description].filter(Boolean).join(". "),
+    });
+  }, []);
+
+  useCommitEffect(() => {
+    if (!toast) return;
+    const { id, position, duration } = toast;
+    const offset = position === "top" ? -distance : distance;
+    let animation: Animated.CompositeAnimation | undefined;
+    let alive = true;
+    let dismissing = false;
+    let timeout: ReturnType<typeof setTimeout>;
+    const useNativeDriver = Platform.OS !== "web";
+    const animate = (opacity: number, translateY: number, ms: number) =>
+      Animated.parallel([
+        Animated.timing(fadeAnim, { toValue: opacity, duration: ms, useNativeDriver, isInteraction: false }),
+        Animated.timing(slideAnim, { toValue: translateY, duration: ms, useNativeDriver, isInteraction: false }),
+      ]);
+    const clear = () => {
+      if (alive && messageId.current === id) setToast(null);
+    };
+    const dismiss = () => {
+      if (!alive || dismissing || messageId.current !== id) return;
+      dismissing = true;
+      clearTimeout(timeout);
+      animation?.stop();
+      if (motion.current) clear();
+      else {
+        animation = animate(0, offset, 200);
+        animation.start(({ finished }) => { if (finished) clear(); });
+      }
+    };
+
+    fadeAnim.setValue(motion.current ? 1 : 0);
+    slideAnim.setValue(motion.current ? 0 : offset);
+    if (!motion.current) {
+      animation = animate(1, 0, 240);
+      animation.start();
+    }
+    if (Platform.OS !== "web") AccessibilityInfo.announceForAccessibility(toast.announcement);
+    dismissCurrent.current = dismiss;
+    timeout = setTimeout(dismiss, duration);
+
+    return () => {
+      alive = false;
+      dismissCurrent.current = undefined;
+      clearTimeout(timeout);
+      animation?.stop();
+    };
+  }, [toast, fadeAnim, slideAnim]);
+
+  const dismiss = useCallback(() => dismissCurrent.current?.(), []);
+  return { toast, fadeAnim, slideAnim, show, dismiss };
+}

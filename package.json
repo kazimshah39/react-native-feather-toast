@@ -1,6 +1,6 @@
 {
   "name": "react-native-feather-toast",
-  "version": "1.0.14",
+  "version": "1.1.0",
   "description": "A lightweight, customizable toast notification library for React Native.",
   "homepage": "https://github.com/kazimshah39/react-native-feather-toast#readme",
   "bugs": {
@@ -14,13 +14,16 @@
   "author": "kazimshah39",
   "type": "commonjs",
   "main": "./dist/index.js",
-  "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "files": [
     "/dist"
   ],
   "scripts": {
-    "build": "tsup"
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "jest --runInBand",
+    "prepack": "npm run build"
   },
   "keywords": [
     "react-native",
@@ -30,13 +33,33 @@
     "react-native-toast"
   ],
   "devDependencies": {
-    "@types/react": "^18.3.18",
-    "react": "^18.3.1",
-    "react-native": "^0.76.6",
-    "tsup": "^8.3.5",
-    "typescript": "^5.7.3"
+    "@testing-library/react-native": "^13.3.3",
+    "@types/jest": "^30.0.0",
+    "@types/react": "19.3.3",
+    "babel-preset-expo": "58.0.26",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "58.0.4",
+    "expo": "58.1.1",
+    "jest": "~30.5.2",
+    "jest-expo": "58.0.16",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-svg": "15.16.0",
+    "react-test-renderer": "19.3.0",
+    "tsup": "^8.5.0",
+    "typescript": "6.0.3"
   },
   "peerDependencies": {
+    "react": ">=18.2.0",
+    "react-native": ">=0.76.0",
+    "react-native-safe-area-context": "^5.0.0",
     "react-native-svg": ">=15.0.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   }
 }

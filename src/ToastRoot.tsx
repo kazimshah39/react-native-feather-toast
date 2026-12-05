@@ -1,76 +1,60 @@
-import React, { useEffect } from "react";
-import { View, KeyboardAvoidingView, Platform } from "react-native";
+import React, { useContext } from "react";
+import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { Toast } from "./Toast";
 import { styles } from "./styles";
+import { registerToastHost } from "./toastHosts";
 import { useToast } from "./useToast";
-import type { ToastConfig } from "./types";
+import type { ToastRootProps } from "./types";
+import { useCommitEffect } from "./useCommitEffect";
 
-class ToastEmitter {
-  private static instance: ToastEmitter;
-  private listeners: ((config: ToastConfig) => void)[] = [];
-
-  private constructor() {}
-
-  static getInstance() {
-    if (!ToastEmitter.instance) {
-      ToastEmitter.instance = new ToastEmitter();
-    }
-    return ToastEmitter.instance;
-  }
-
-  addListener(callback: (config: ToastConfig) => void) {
-    this.listeners.push(callback);
-    return () => {
-      this.listeners = this.listeners.filter(
-        (listener) => listener !== callback
-      );
-    };
-  }
-
-  emit(config: ToastConfig) {
-    this.listeners.forEach((listener) => listener(config));
-  }
-}
-
-export function showToast(config: ToastConfig) {
-  ToastEmitter.getInstance().emit(config);
-}
-
-export const ToastRoot: React.FC = () => {
-  const {
-    toastTitle,
-    toastDescription,
-    toastType,
-    isVisible,
-    fadeAnim,
-    slideAnim,
-    handleShowToast,
-    handleDismiss,
-  } = useToast();
-
-  useEffect(() => {
-    const unsubscribe = ToastEmitter.getInstance().addListener(handleShowToast);
-    return () => unsubscribe();
-  }, [handleShowToast]);
-
-  if (!isVisible) return null;
+function ActiveToastRoot() {
+  const insets = useContext(SafeAreaInsetsContext);
+  const { toast, fadeAnim, slideAnim, show, dismiss } = useToast();
+  useCommitEffect(() => registerToastHost(show), [show]);
 
   return (
-    <View style={[styles.rootWrapper]} pointerEvents="box-none">
+    <View style={styles.rootWrapper}>
+      {Platform.OS === "web" && (
+        <Text style={styles.liveRegion} aria-live="polite" aria-atomic>
+          {toast && <Text key={toast.id}>{toast.announcement}</Text>}
+        </Text>
+      )}
       <KeyboardAvoidingView
         style={styles.toastWrapper}
-        pointerEvents="box-none"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <Toast
-          title={toastTitle}
-          description={toastDescription}
-          type={toastType}
-          fadeAnim={fadeAnim}
-          slideAnim={slideAnim}
-          onDismiss={handleDismiss}
-        />
+        <View style={styles.toastArea}>
+          {toast && (
+            <View
+              testID="feather-toast-position"
+              style={[
+                styles.toastPosition,
+                {
+                  [toast.position]: (insets?.[toast.position] ?? 0) + 12,
+                  left: (insets?.left ?? 0) + 16,
+                  right: (insets?.right ?? 0) + 16,
+                },
+              ]}
+            >
+              <Toast
+                title={toast.title}
+                description={toast.description}
+                type={toast.type}
+                fadeAnim={fadeAnim}
+                slideAnim={slideAnim}
+                onDismiss={dismiss}
+              />
+            </View>
+          )}
+        </View>
       </KeyboardAvoidingView>
     </View>
   );
-};
+}
+
+export function ToastRoot({ active = true }: ToastRootProps = {}) {
+  return active ? <ActiveToastRoot /> : null;
+}
+
+export { showToast } from "./toastHosts";

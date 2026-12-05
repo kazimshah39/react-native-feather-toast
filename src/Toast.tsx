@@ -3,7 +3,7 @@ import { ToastProps } from "./types";
 import { styles } from "./styles";
 import { getToastConfig } from "./toastConfig";
 import { Icons } from "./icons";
-import { Animated, Text, View, TouchableOpacity } from "react-native";
+import { Animated, Pressable, Text, View } from "react-native";
 
 export const Toast: React.FC<ToastProps> = ({
   title,
@@ -28,18 +28,25 @@ export const Toast: React.FC<ToastProps> = ({
       ]}
     >
       <View style={styles.toastContent}>
-        <View style={styles.iconContainer}>
+        <View style={styles.iconContainer} aria-hidden>
           <Icon color={config.iconColor} size={18} />
         </View>
         <View style={styles.textContainer}>
           <Text style={styles.toastText}>{title}</Text>
-          {description && (
+          {description ? (
             <Text style={styles.descriptionText}>{description}</Text>
-          )}
+          ) : null}
         </View>
-        <TouchableOpacity onPress={onDismiss} style={styles.dismissButton}>
-          <Icons.close color={config.iconColor} size={14} />
-        </TouchableOpacity>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Dismiss notification"
+          onPress={onDismiss}
+          style={styles.dismissButton}
+        >
+          <View style={styles.dismissIcon} aria-hidden>
+            <Icons.close color={config.iconColor} size={14} />
+          </View>
+        </Pressable>
       </View>
     </Animated.View>
   );

@@ -10,6 +10,11 @@ export interface ToastConfig {
   position?: "top" | "bottom";
 }
 
+export interface ToastRootProps {
+  /** Set to false when a mounted modal or route is hidden. Defaults to true. */
+  active?: boolean;
+}
+
 export interface ToastProps {
   title: string;
   description?: string;

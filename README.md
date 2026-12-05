@@ -1,147 +1,88 @@
-# 🍞 react-native-feather-toast
+# React Native Feather Toast
 
-A lightweight, customizable toast notification library for React Native.
+Lightweight in-app toast messages for React Native. Feather Toast uses React Native's `Animated` API and has no native module of its own. Version 1.1 is tested against Expo SDK 58 and React Native 0.88, including Expo Web.
 
-![npm bundle size](https://img.shields.io/bundlephobia/min/react-native-feather-toast)
-![npm](https://img.shields.io/npm/v/react-native-feather-toast)
-![license](https://img.shields.io/npm/l/react-native-feather-toast)
+## Install
 
-## 🎮 Preview
+For Expo, install the library and let Expo select matching versions of its native peer dependencies:
 
-|                                                        Success Toast                                                        |                                                       Error Toast                                                       |
-| :-------------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------: |
-| ![Success Toast](https://raw.githubusercontent.com/kazimshah39/react-native-feather-toast/master/src/img/success-toast.gif) | ![Error Toast](https://raw.githubusercontent.com/kazimshah39/react-native-feather-toast/master/src/img/error-toast.gif) |
-|                                                      **Warning Toast**                                                      |                                                     **Info Toast**                                                      |
-| ![Warning Toast](https://raw.githubusercontent.com/kazimshah39/react-native-feather-toast/master/src/img/warning-toast.gif) |  ![Info Toast](https://raw.githubusercontent.com/kazimshah39/react-native-feather-toast/master/src/img/info-toast.gif)  |
-
-## ✨ Features
-
-- 🪶 Lightweight with zero dependencies
-- 📱 Native animations using React Native's Animated API
-- 🎨 Beautiful, customizable UI
-- 💪 Written in TypeScript
-- 🔝 Support for top and bottom positions
-- 📝 Optional description text
-- ⚡ Simple imperative API
-- ✋ User-dismissible toasts with smooth animations
-- 🖼️ Works with modals (see Modal Usage section)
-
-## 📦 Installation
-
-```bash
-npm install react-native-feather-toast
-# or
-yarn add react-native-feather-toast
+```sh
+npx expo install react-native-feather-toast react-native-svg react-native-safe-area-context
 ```
 
-## 📂 Repository
+For bare React Native, install those three packages with your package manager and follow the two peer libraries' native setup instructions if they aren't installed already.
 
-The code is open source and available at [GitHub](https://github.com/kazimshah39/react-native-feather-toast/).
+## Show a toast
 
-Feel free to contribute by creating issues or submitting pull requests!
+Mount one `ToastRoot` after your navigation or screen content, inside a `SafeAreaProvider`. Reuse your app's existing provider if it has one. Put the host in the full-screen container, outside any `SafeAreaView` that has already applied padding, so insets aren't counted twice.
 
-## 🚀 Basic Usage
+```tsx
+import { Slot } from 'expo-router';
+import { View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ToastRoot } from 'react-native-feather-toast';
 
-1. Wrap your app with `ToastRoot`:
-
-```jsx
-import { ToastRoot } from "react-native-feather-toast";
-
-export default function App() {
+export default function RootLayout() {
   return (
-    <>
-      <YourApp />
-      <ToastRoot />
-    </>
-  );
-}
-```
-
-2. Show toasts from anywhere in your app:
-
-```jsx
-import { showToast } from "react-native-feather-toast";
-
-// Basic usage
-showToast({
-  title: "Success!",
-  type: "success",
-});
-
-// With all options
-showToast({
-  title: "File uploaded",
-  description: "Your file has been successfully uploaded to the cloud",
-  type: "success", // 'success' | 'error' | 'info' | 'warning'
-  duration: 3000,
-  position: "top", // 'top' | 'bottom'
-});
-```
-
-## 🎨 Toast Types
-
-The package includes four pre-styled toast types:
-
-- `success` - Green with check circle icon
-- `error` - Red with X circle icon
-- `warning` - Orange with alert circle icon
-- `info` - Blue with info icon
-
-## 📋 API Reference
-
-### ToastConfig
-
-```typescript
-interface ToastConfig {
-  title: string;
-  description?: string;
-  type?: "success" | "error" | "info" | "warning";
-  duration?: number; // default: 3000ms
-  position?: "top" | "bottom"; // default: 'top'
-}
-```
-
-### Components
-
-- `ToastRoot` - Root component that handles toast rendering
-- `showToast(config: ToastConfig)` - Function to trigger toast display
-
-## 🖼️ Using with Modals
-
-When using toasts inside modals, you'll need to render `ToastRoot` inside the modal itself since modals create a new root view:
-
-```jsx
-import { Modal } from "react-native";
-import { ToastRoot } from "react-native-feather-toast";
-
-function ModalComponent() {
-  return (
-    <Modal>
-      <View>
-        {/* Your modal content */}
+    <SafeAreaProvider>
+      <View style={{ flex: 1 }}>
+        <Slot />
         <ToastRoot />
       </View>
-    </Modal>
+    </SafeAreaProvider>
   );
 }
 ```
 
-**Important:** Toast notifications rendered inside a modal will only be visible within that modal's boundaries. This is due to how React Native handles modal rendering.
+Call `showToast` from anywhere after the host has mounted:
 
-## 🎯 Best Practices
+```tsx
+import { showToast } from 'react-native-feather-toast';
 
-1. Place `ToastRoot` as high as possible in your component tree
-2. For modals, add a separate `ToastRoot` inside the modal
-3. Use appropriate toast types for different scenarios:
-   - `success` for successful operations
-   - `error` for errors and failures
-   - `warning` for important alerts
-   - `info` for general information
+showToast({
+  title: 'Changes saved',
+  description: 'Your activity is up to date.',
+  type: 'success',
+  duration: 3000,
+  position: 'top',
+});
+```
 
-## 👥 Credits
+| Option | Default | Notes |
+| --- | --- | --- |
+| `title` | Required | Main message |
+| `description` | None | Extra detail |
+| `type` | `info` | `success`, `error`, `warning`, or `info` |
+| `duration` | `3000` | Milliseconds before the toast starts to dismiss |
+| `position` | `top` | `top` or `bottom`, relative to the host's bounds and current safe-area insets |
 
-This package is maintained by [ToolsForFree](https://toolsforfree.com/), your go-to platform for free tools.
+The latest message replaces the previous message in that host. Users can also dismiss it with the close button. Screen readers are notified on native platforms and via a live region on web. If the app has no safe-area provider, the host still works but only uses its default padding.
 
-## 📝 License
+## Modals and native stack screens
 
-MIT © [ToolsForFree](https://toolsforfree.com/)
+A root-level toast cannot draw above a React Native `Modal` or a separate native screen presentation. Mount a host inside that surface when it needs to show toasts. Only the most recently mounted active host receives new messages. Use `active={visible}` for a mounted modal or `active={isFocused}` for a kept-alive native screen. When that host closes, new messages go back to the next active host.
+
+```tsx
+<Modal visible={visible} onRequestClose={close}>
+  <SafeAreaProvider>
+    <View style={{ flex: 1 }}>
+      <ModalContent />
+      <ToastRoot active={visible} />
+    </View>
+  </SafeAreaProvider>
+</Modal>
+```
+
+## Development
+
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm pack --dry-run
+```
+
+See the [Expo example](example/) to run the packed package on web, iOS, and Android. GitHub Actions publishes version tags matching `package.json` using npm trusted publishing.
+
+Package metadata lists the license as ISC.

@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Feather Toast Example",
+    "slug": "feather-toast-example",
+    "orientation": "default",
+    "android": { "package": "com.feathertoast.example" },
+    "ios": { "bundleIdentifier": "com.feathertoast.example" },
+    "web": { "bundler": "metro" }
+  }
+}

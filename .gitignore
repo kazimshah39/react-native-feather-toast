@@ -1,5 +1,8 @@
 /dist
 /node_modules
+/example/node_modules
+/example/dist
+/*.tgz
 
 .env
 .DS_Store
