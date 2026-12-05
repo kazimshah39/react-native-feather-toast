@@ -19,4 +19,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint && npm run typecheck && npm test
-      - run: npm pack --dry-run
+      - name: Export the packed library with Expo for iOS, Android and web
+        run: |
+          npm pack
+          tarball=$(node -p '`${require("./package.json").name}-${require("./package.json").version}.tgz`')
+          cd example
+          npm install --no-save --package-lock=false "../$tarball"
+          EXPO_OFFLINE=1 npm run export

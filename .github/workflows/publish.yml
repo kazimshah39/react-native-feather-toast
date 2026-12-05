@@ -25,4 +25,13 @@ jobs:
       - run: test "$GITHUB_REF_NAME" = "v$(node -p 'require("./package.json").version')"
       - run: npm ci
       - run: npm run lint && npm run typecheck && npm test
-      - run: npm publish --access public
+      - name: Publish the tarball exercised by Expo
+        run: |
+          npm pack
+          tarball=$(node -p '`${require("./package.json").name}-${require("./package.json").version}.tgz`')
+          (
+            cd example
+            npm install --no-save --package-lock=false "../$tarball"
+            EXPO_OFFLINE=1 npm run export
+          )
+          npm publish "./$tarball" --access public
